@@ -883,6 +883,33 @@ class DatabaseHelper {
     progressDataVersion.value++;
   }
 
+  Future<List<Map<String, Object?>>> getFlashcardBelumPaham({
+    required int babId,
+  }) async {
+    if (userId == 0) return [];
+
+    return database.rawQuery(
+      '''
+      SELECT f.*
+      FROM flashcard AS f
+      INNER JOIN log_belajar AS terbaru
+        ON terbaru.flashcard_id = f.id
+       AND terbaru.pengguna_id = ?
+      WHERE f.bab_id = ?
+        AND terbaru.status = ?
+        AND NOT EXISTS (
+          SELECT 1
+          FROM log_belajar AS lebih_baru
+          WHERE lebih_baru.pengguna_id = terbaru.pengguna_id
+            AND lebih_baru.flashcard_id = terbaru.flashcard_id
+            AND lebih_baru.id > terbaru.id
+        )
+      ORDER BY f.id ASC
+      ''',
+      [userId, babId, 'Belum Paham'],
+    );
+  }
+
   Future<void> simpanHasilLatihan({
     required int latihanId,
     required String kode,
@@ -2466,8 +2493,13 @@ class CodeBox extends StatelessWidget {
 
 class FlashcardPage extends StatefulWidget {
   final Map<String, Object?> bab;
+  final bool hanyaBelumPaham;
 
-  const FlashcardPage({super.key, required this.bab});
+  const FlashcardPage({
+    super.key,
+    required this.bab,
+    this.hanyaBelumPaham = false,
+  });
 
   @override
   State<FlashcardPage> createState() => _FlashcardPageState();
@@ -2477,6 +2509,8 @@ class _FlashcardPageState extends State<FlashcardPage> {
   List<Map<String, Object?>> cards = [];
 
   int index = 0;
+  int jumlahPaham = 0;
+  int jumlahBelumPaham = 0;
   bool dibalik = false;
   bool loading = true;
 
@@ -2490,11 +2524,15 @@ class _FlashcardPageState extends State<FlashcardPage> {
 
   Future<void> loadCards() async {
     try {
-      final result = await DatabaseHelper.instance.database.query(
-        'flashcard',
-        where: 'bab_id = ?',
-        whereArgs: [widget.bab['id']],
-      );
+      final result = widget.hanyaBelumPaham
+          ? await DatabaseHelper.instance.getFlashcardBelumPaham(
+              babId: widget.bab['id'] as int,
+            )
+          : await DatabaseHelper.instance.database.query(
+              'flashcard',
+              where: 'bab_id = ?',
+              whereArgs: [widget.bab['id']],
+            );
 
       if (!mounted) return;
 
@@ -2538,6 +2576,12 @@ class _FlashcardPageState extends State<FlashcardPage> {
 
     if (!mounted) return;
 
+    if (status == 'Paham') {
+      jumlahPaham++;
+    } else if (status == 'Belum Paham') {
+      jumlahBelumPaham++;
+    }
+
     if (index < cards.length - 1) {
       setState(() {
         index++;
@@ -2550,6 +2594,9 @@ class _FlashcardPageState extends State<FlashcardPage> {
           builder: (_) => FlashcardSelesaiPage(
             judulBab: '${widget.bab['judul']}',
             totalKartu: cards.length,
+            jumlahPaham: jumlahPaham,
+            jumlahBelumPaham: jumlahBelumPaham,
+            bab: widget.bab,
           ),
         ),
       );
@@ -2687,11 +2734,17 @@ class _FlashcardPageState extends State<FlashcardPage> {
 class FlashcardSelesaiPage extends StatelessWidget {
   final String judulBab;
   final int totalKartu;
+  final int jumlahPaham;
+  final int jumlahBelumPaham;
+  final Map<String, Object?> bab;
 
   const FlashcardSelesaiPage({
     super.key,
     required this.judulBab,
     required this.totalKartu,
+    required this.jumlahPaham,
+    required this.jumlahBelumPaham,
+    required this.bab,
   });
 
   @override
@@ -2723,7 +2776,29 @@ class FlashcardSelesaiPage extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text('Total kartu: $totalKartu'),
+              const SizedBox(height: 8),
+              Text('Sudah Paham: $jumlahPaham'),
+              Text('Belum Paham: $jumlahBelumPaham'),
               const SizedBox(height: 25),
+              if (jumlahBelumPaham > 0) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              FlashcardPage(bab: bab, hanyaBelumPaham: true),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.replay),
+                    label: const Text('Ulangi Belum Paham'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(

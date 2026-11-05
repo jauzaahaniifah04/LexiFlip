@@ -158,4 +158,54 @@ void main() {
       await directory.delete(recursive: true);
     }
   });
+
+  test(
+    'repeat query returns only the active user latest unmastered cards',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'lexiflip-repeat-',
+      );
+      final helper = DatabaseHelper.forTesting(
+        p.join(directory.path, 'lexiflip.db'),
+      );
+
+      try {
+        await helper.initDatabase();
+        await helper.daftarAkun(
+          nama: 'Pengguna Repeat',
+          username: 'repeat-user',
+          password: 'password123',
+        );
+
+        final cards = await helper.database.query(
+          'flashcard',
+          where: 'bab_id = ?',
+          whereArgs: [1],
+          orderBy: 'id ASC',
+          limit: 2,
+        );
+        final firstCardId = cards[0]['id']! as int;
+        final secondCardId = cards[1]['id']! as int;
+
+        await helper.simpanFlashcardStatus(
+          flashcardId: firstCardId,
+          status: 'Belum Paham',
+        );
+        await helper.simpanFlashcardStatus(
+          flashcardId: firstCardId,
+          status: 'Paham',
+        );
+        await helper.simpanFlashcardStatus(
+          flashcardId: secondCardId,
+          status: 'Belum Paham',
+        );
+
+        final repeatCards = await helper.getFlashcardBelumPaham(babId: 1);
+        expect(repeatCards.map((card) => card['id']), [secondCardId]);
+      } finally {
+        await helper.database.close();
+        await directory.delete(recursive: true);
+      }
+    },
+  );
 }
