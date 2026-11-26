@@ -5,68 +5,91 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Tentang Aplikasi')),
       body: ListView(
         key: const PageStorageKey<String>('about-page'),
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
         children: [
-          const SizedBox(height: 12),
-          Icon(Icons.style_rounded, size: 84, color: colorScheme.primary),
-          const SizedBox(height: 16),
-          Text(
-            'LexiFlip',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF347FE0), Color(0xFF70B5F5)],
+              ),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 86,
+                  height: 86,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                  child: const Icon(
+                    Icons.menu_book_rounded,
+                    size: 44,
+                    color: Color(0xFF347FE0),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Icon(Icons.style_rounded, size: 84, color: Colors.white),
+                const SizedBox(height: 14),
+                const Text(
+                  'LexiFlip',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Aplikasi Pembelajaran Dasar Pemrograman C++',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFEAF4FF)),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Versi 1.0.0',
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Aplikasi Pembelajaran Dasar Pemrograman C++',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Versi 1.0.0',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(18),
-              child: Text(
-                'LexiFlip membantu pengguna mempelajari konsep dasar '
-                'pemrograman C++ melalui materi pembelajaran, flashcard, '
-                'dan latihan kode.',
-                style: Theme.of(context).textTheme.bodyLarge,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'LexiFlip membantu pengguna mempelajari konsep dasar '
+                    'pemrograman C++ melalui materi pembelajaran, flashcard, '
+                    'dan latihan kode.',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Teknologi yang Digunakan',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  const Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Chip(label: Text('Flutter')),
+                      Chip(label: Text('Dart')),
+                      Chip(label: Text('SQLite')),
+                    ],
+                  ),
+                ],
               ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Teknologi yang Digunakan',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: const [
-                ListTile(
-                  leading: Icon(Icons.widgets_outlined),
-                  title: Text('Flutter'),
-                ),
-                Divider(height: 1),
-                ListTile(leading: Icon(Icons.code), title: Text('Dart')),
-                Divider(height: 1),
-                ListTile(
-                  leading: Icon(Icons.storage_outlined),
-                  title: Text('SQLite'),
-                ),
-              ],
             ),
           ),
         ],

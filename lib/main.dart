@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'code_auto_indent_formatter.dart';
@@ -49,6 +50,130 @@ Future<T> _withDatabaseErrorLogging<T>(
   } catch (error, stackTrace) {
     _logDatabaseError(operation, error, stackTrace);
     rethrow;
+  }
+}
+
+class LexiColors {
+  static const primary = Color(0xFF347FE0);
+  static const secondary = Color(0xFF5B9DED);
+  static const softBlue = Color(0xFFDCEEFF);
+  static const iceBlue = Color(0xFFF0F7FF);
+  static const background = Color(0xFFF7FAFF);
+  static const darkText = Color(0xFF233B57);
+  static const secondaryText = Color(0xFF8293A8);
+  static const success = Color(0xFF36B37E);
+  static const warning = Color(0xFFF5B942);
+  static const error = Color(0xFFE76565);
+}
+
+class LexiCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? color;
+  final VoidCallback? onTap;
+
+  const LexiCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.color,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE3EFFB)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x120F3F67),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: child,
+    );
+
+    if (onTap == null) return card;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: card,
+      ),
+    );
+  }
+}
+
+class LexiPageHeader extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  const LexiPageHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [LexiColors.primary, Color(0xFF70B5F5)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(
+                        color: Color(0xFFEAF4FF),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -985,24 +1110,106 @@ class LexiFlipApp extends StatelessWidget {
 
   ThemeData _buildTheme(Brightness brightness) {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: Colors.indigo,
+      seedColor: LexiColors.primary,
       brightness: brightness,
+      primary: LexiColors.primary,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: brightness == Brightness.light
-          ? const Color(0xffF6F7FB)
+          ? LexiColors.background
           : colorScheme.surface,
       appBarTheme: AppBarTheme(
-        backgroundColor: colorScheme.surface,
-        foregroundColor: colorScheme.onSurface,
+        backgroundColor: brightness == Brightness.light
+            ? LexiColors.background
+            : colorScheme.surface,
+        foregroundColor: LexiColors.darkText,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: const TextStyle(
+          color: LexiColors.darkText,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colorScheme.surface,
-        border: const OutlineInputBorder(),
+        fillColor: Colors.white,
+        hintStyle: const TextStyle(color: LexiColors.secondaryText),
+        labelStyle: const TextStyle(color: LexiColors.secondaryText),
+        prefixIconColor: LexiColors.primary,
+        suffixIconColor: LexiColors.secondaryText,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFFDDE9F5)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFFDDE9F5)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: LexiColors.primary, width: 1.5),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFFE3EFFB)),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: LexiColors.primary,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: LexiColors.primary,
+          minimumSize: const Size(0, 52),
+          side: const BorderSide(color: Color(0xFFC9DFF4)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        height: 72,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: LexiColors.softBlue,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 22,
+            color: states.contains(WidgetState.selected)
+                ? LexiColors.primary
+                : LexiColors.secondaryText,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? LexiColors.primary
+                : LexiColors.secondaryText,
+          ),
+        ),
       ),
     );
   }
@@ -1333,81 +1540,135 @@ class WelcomePage extends StatelessWidget {
     final appSettings = settings ?? AppSettingsController();
 
     return Scaffold(
+      backgroundColor: LexiColors.background,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    tooltip: 'Pengaturan',
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => SettingsPage(settings: appSettings),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.settings_outlined),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  tooltip: 'Pengaturan',
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: LexiColors.darkText,
                   ),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SettingsPage(settings: appSettings),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.settings_outlined),
                 ),
-                Icon(
-                  Icons.style_rounded,
-                  size: 90,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'LexiFlip',
-                  style: TextStyle(fontSize: 38, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Belajar Dasar Pemrograman C++',
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 35),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => DaftarAkunPage(settings: appSettings),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.person_add),
-                    label: const Text('DAFTAR AKUN'),
+              ),
+              const SizedBox(height: 28),
+              Container(
+                width: 112,
+                height: 112,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [LexiColors.primary, Color(0xFF70B5F5)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
+                  borderRadius: BorderRadius.circular(32),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x29347FE0),
+                      blurRadius: 24,
+                      offset: Offset(0, 10),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 14),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => LoginPage(settings: appSettings),
+                child: const Icon(
+                  Icons.menu_book_rounded,
+                  size: 56,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'LexiFlip',
+                style: TextStyle(
+                  color: LexiColors.darkText,
+                  fontSize: 38,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Belajar Coding Jadi Lebih Mudah!',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: LexiColors.darkText,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Belajar dasar C++ lewat materi, flashcard, dan latihan yang mudah dipahami.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: LexiColors.secondaryText, height: 1.5),
+              ),
+              const SizedBox(height: 38),
+              LexiCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [LexiColors.primary, Color(0xFF70B5F5)],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.login),
-                    label: const Text('LOGIN'),
-                  ),
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                          ),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    DaftarAkunPage(settings: appSettings),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.person_add_alt_1),
+                          label: const Text('DAFTAR AKUN'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => LoginPage(settings: appSettings),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.login),
+                        label: const Text('LOGIN'),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1509,68 +1770,104 @@ class _DaftarAkunPageState extends State<DaftarAkunPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Daftar Akun')),
+      appBar: AppBar(
+        title: const Text('Daftar Akun'),
+        backgroundColor: LexiColors.background,
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
-          const Text(
-            'Buat akun LexiFlip',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          const LexiPageHeader(
+            title: 'Buat akun LexiFlip',
+            subtitle: 'Siap belajar C++ bersama LexiFlip',
+            trailing: Icon(
+              Icons.person_add_alt_1,
+              color: Colors.white,
+              size: 30,
+            ),
           ),
           const SizedBox(height: 20),
-          TextField(
-            controller: namaController,
-            decoration: const InputDecoration(
-              labelText: 'Nama lengkap',
-              prefixIcon: Icon(Icons.person),
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: usernameController,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'Nama pengguna',
-              prefixIcon: Icon(Icons.account_circle),
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: passwordController,
-            obscureText: sembunyikanPassword,
-            decoration: InputDecoration(
-              labelText: 'Kata sandi',
-              prefixIcon: const Icon(Icons.lock),
-              border: const OutlineInputBorder(),
-              suffixIcon: IconButton(
-                onPressed: () =>
-                    setState(() => sembunyikanPassword = !sembunyikanPassword),
-                icon: Icon(
-                  sembunyikanPassword ? Icons.visibility : Icons.visibility_off,
+          LexiCard(
+            child: Column(
+              children: [
+                TextField(
+                  controller: namaController,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama lengkap',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: konfirmasiController,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Konfirmasi kata sandi',
-              prefixIcon: Icon(Icons.lock_outline),
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 22),
-          SizedBox(
-            height: 52,
-            child: FilledButton(
-              onPressed: loading ? null : daftar,
-              child: loading
-                  ? const CircularProgressIndicator()
-                  : const Text('BUAT AKUN'),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: usernameController,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama pengguna',
+                    prefixIcon: Icon(Icons.account_circle_outlined),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: passwordController,
+                  obscureText: sembunyikanPassword,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'Kata sandi',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      onPressed: () => setState(
+                        () => sembunyikanPassword = !sembunyikanPassword,
+                      ),
+                      icon: Icon(
+                        sembunyikanPassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: konfirmasiController,
+                  obscureText: true,
+                  onSubmitted: (_) => loading ? null : daftar(),
+                  decoration: const InputDecoration(
+                    labelText: 'Konfirmasi kata sandi',
+                    prefixIcon: Icon(Icons.lock_outline),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [LexiColors.primary, Color(0xFF70B5F5)],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                      ),
+                      onPressed: loading ? null : daftar,
+                      child: loading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Buat Akun'),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1597,6 +1894,7 @@ class _LoginPageState extends State<LoginPage> {
   final passwordController = TextEditingController();
 
   bool loading = false;
+  bool sembunyikanPassword = true;
 
   @override
   void dispose() {
@@ -1657,42 +1955,82 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Login LexiFlip')),
+      appBar: AppBar(
+        title: const Text('Masuk'),
+        backgroundColor: LexiColors.background,
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
-          const Text(
-            'Selamat datang kembali!',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          LexiPageHeader(
+            title: 'Selamat datang kembali',
+            subtitle: 'Lanjutkan perjalanan belajarmu',
+            trailing: const Icon(Icons.login, color: Colors.white, size: 30),
           ),
           const SizedBox(height: 20),
-          TextField(
-            controller: usernameController,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              labelText: 'Nama pengguna',
-              prefixIcon: Icon(Icons.person),
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: passwordController,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Kata sandi',
-              prefixIcon: Icon(Icons.lock),
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 22),
-          SizedBox(
-            height: 52,
-            child: FilledButton(
-              onPressed: loading ? null : login,
-              child: loading
-                  ? const CircularProgressIndicator()
-                  : const Text('LOGIN'),
+          LexiCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: usernameController,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama pengguna',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: passwordController,
+                  obscureText: sembunyikanPassword,
+                  onSubmitted: (_) => loading ? null : login(),
+                  decoration: InputDecoration(
+                    labelText: 'Kata sandi',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      onPressed: () => setState(
+                        () => sembunyikanPassword = !sembunyikanPassword,
+                      ),
+                      icon: Icon(
+                        sembunyikanPassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [LexiColors.primary, Color(0xFF70B5F5)],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                      ),
+                      onPressed: loading ? null : login,
+                      child: loading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Masuk'),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1798,94 +2136,56 @@ class _DashboardPageState extends State<DashboardPage> {
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'LexiFlip',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Pengaturan',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => SettingsPage(settings: widget.settings),
-                ),
-              );
-            },
-            icon: const Icon(Icons.settings_outlined),
-          ),
-          IconButton(
-            tooltip: 'Profil',
-            onPressed: () async {
-              final hasil = await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ProfilePage()),
-              );
-
-              if (hasil is String && hasil.trim().isNotEmpty) {
-                setState(() {
-                  nama = hasil.trim();
-                });
-              }
-            },
-            icon: const Icon(Icons.person),
-          ),
-          IconButton(
-            tooltip: 'Statistik',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ProgressPage(statistikSaja: true),
-                ),
-              );
-            },
-            icon: const Icon(Icons.bar_chart),
-          ),
-          IconButton(
-            tooltip: 'Keluar',
-            onPressed: keluar,
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
       body: IndexedStack(index: halaman, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: halaman,
-        onDestinationSelected: (index) {
-          setState(() {
-            halaman = index;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Beranda',
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x140F3F67),
+              blurRadius: 20,
+              offset: Offset(0, -6),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: NavigationBar(
+            selectedIndex: halaman,
+            onDestinationSelected: (index) {
+              setState(() {
+                halaman = index;
+              });
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Beranda',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.menu_book_outlined),
+                selectedIcon: Icon(Icons.menu_book_rounded),
+                label: 'Materi',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.style_outlined),
+                selectedIcon: Icon(Icons.style_rounded),
+                label: 'Flashcard',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.code_outlined),
+                selectedIcon: Icon(Icons.code_rounded),
+                label: 'Latihan',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.insights_outlined),
+                selectedIcon: Icon(Icons.insights_rounded),
+                label: 'Progress',
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'Materi',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.style_outlined),
-            selectedIcon: Icon(Icons.style),
-            label: 'Flashcard',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.code_outlined),
-            selectedIcon: Icon(Icons.code),
-            label: 'Latihan',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Progress',
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -1909,108 +2209,239 @@ class DashboardHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        Text(
-          'Halo, $nama! 👋',
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 5),
-        const Text('Selamat belajar C++ hari ini!'),
-        const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: onOpenProfile,
-            icon: const Icon(Icons.person_outline),
-            label: const Text('Profil Saya'),
-          ),
-        ),
-        const SizedBox(height: 25),
-        const Text(
-          'Daftar Bab',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 10),
-        FutureBuilder<List<Map<String, Object?>>>(
-          future: _withDatabaseErrorLogging(
-            'Gagal memuat bab di dashboard',
-            () => DatabaseHelper.instance.database.query(
-              'bab',
-              orderBy: 'urutan ASC',
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: LexiPageHeader(
+            title: 'Halo, ${nama.isEmpty ? 'Pelajar' : nama}',
+            subtitle: 'Selamat belajar C++ hari ini!',
+            trailing: GestureDetector(
+              onTap: onOpenProfile,
+              child: const CircleAvatar(
+                radius: 24,
+                backgroundColor: Colors.white,
+                child: Icon(Icons.person_outline, color: LexiColors.primary),
+              ),
             ),
           ),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Padding(
-                padding: EdgeInsets.all(20),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-
-            if (snapshot.hasError) {
-              return _MessageCard(
-                message:
-                    'Bab tidak dapat dimuat. Coba buka kembali halaman ini.',
-              );
-            }
-
-            final data = snapshot.data ?? [];
-
-            if (data.isEmpty) {
-              return const _MessageCard(message: 'Belum ada data bab.');
-            }
-
-            return Column(
-              children: data.map((bab) {
-                return Card(
-                  child: ListTile(
-                    leading: CircleAvatar(child: Text('${bab['urutan']}')),
-                    title: Text('${bab['judul']}'),
-                    subtitle: Text('${bab['deskripsi']}'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ChapterDetailPage(bab: bab),
-                        ),
-                      );
-                    },
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+          sliver: SliverToBoxAdapter(
+            child: LexiCard(
+              padding: const EdgeInsets.all(16),
+              color: const Color(0xFFF0F7FF),
+              child: const Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: LexiColors.primary,
+                    foregroundColor: Colors.white,
+                    child: Icon(Icons.bolt_rounded),
                   ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Rangkuman Belajar',
+                          style: TextStyle(
+                            color: LexiColors.darkText,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Lanjutkan materi untuk mengembangkan kemampuanmu.',
+                          style: TextStyle(
+                            color: LexiColors.secondaryText,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 8),
+          sliver: const SliverToBoxAdapter(
+            child: Text(
+              'Menu Belajar',
+              style: TextStyle(
+                color: LexiColors.darkText,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          sliver: SliverGrid(
+            delegate: SliverChildListDelegate([
+              _dashboardMenu(context, 'Materi', Icons.menu_book_rounded, 1),
+              _dashboardMenu(context, 'Flashcard', Icons.style_rounded, 2),
+              _dashboardMenu(context, 'Latihan', Icons.code_rounded, 3),
+              _dashboardMenu(context, 'Progress', Icons.insights_rounded, 4),
+            ]),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.55,
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 8),
+          sliver: const SliverToBoxAdapter(
+            child: Text(
+              'Daftar Bab',
+              style: TextStyle(
+                color: LexiColors.darkText,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+          sliver: SliverToBoxAdapter(
+            child: FutureBuilder<List<Map<String, Object?>>>(
+              future: _withDatabaseErrorLogging(
+                'Gagal memuat bab di dashboard',
+                () => DatabaseHelper.instance.database.query(
+                  'bab',
+                  orderBy: 'urutan ASC',
+                ),
+              ),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return _MessageCard(
+                    message: 'Bab tidak dapat dimuat. Coba buka kembali halaman ini.',
+                  );
+                }
+
+                final data = snapshot.data ?? [];
+
+                if (data.isEmpty) {
+                  return const _MessageCard(message: 'Belum ada data bab.');
+                }
+
+                return Column(
+                  children: data.map((bab) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: LexiCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ChapterDetailPage(bab: bab),
+                            ),
+                          );
+                        },
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 22,
+                              backgroundColor: LexiColors.softBlue,
+                              foregroundColor: LexiColors.primary,
+                              child: Text(
+                                '${bab['urutan']}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${bab['judul']}',
+                                    style: const TextStyle(
+                                      color: LexiColors.darkText,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${bab['deskripsi']}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: LexiColors.secondaryText,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right,
+                              color: LexiColors.secondaryText,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 );
-              }).toList(),
-            );
-          },
-        ),
-        const SizedBox(height: 15),
-        const Text(
-          'Menu Belajar',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            _menuButton('Materi', Icons.menu_book, 1),
-            _menuButton('Flashcard', Icons.style, 2),
-            _menuButton('Latihan', Icons.code, 3),
-            _menuButton('Progress', Icons.insights, 4),
-          ],
+              },
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _menuButton(String title, IconData icon, int index) {
-    return SizedBox(
-      width: 155,
-      child: OutlinedButton.icon(
-        onPressed: () => onOpen(index),
-        icon: Icon(icon),
-        label: Text(title),
+  Widget _dashboardMenu(
+    BuildContext context,
+    String title,
+    IconData icon,
+    int index,
+  ) {
+    return LexiCard(
+      padding: const EdgeInsets.all(14),
+      onTap: () => onOpen(index),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: LexiColors.softBlue,
+            foregroundColor: LexiColors.primary,
+            child: Icon(icon, size: 21),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: const TextStyle(
+              color: LexiColors.darkText,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2065,39 +2496,103 @@ class ChapterPage extends StatelessWidget {
           return const Center(child: Text('Belum ada data bab.'));
         }
 
-        return ListView(
-          padding: const EdgeInsets.all(18),
+        final icon = mode == 'materi'
+            ? Icons.menu_book_rounded
+            : mode == 'flashcard'
+            ? Icons.style_rounded
+            : Icons.code_rounded;
+
+        return Column(
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            LexiPageHeader(
+              title: title,
+              subtitle: 'Pilih bab yang ingin dipelajari',
+              trailing: Icon(icon, color: Colors.white, size: 32),
             ),
-            const SizedBox(height: 15),
-            ...data.map((bab) {
-              return Card(
-                child: ListTile(
-                  title: Text('${bab['urutan']}. ${bab['judul']}'),
-                  subtitle: Text('${bab['deskripsi']}'),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () {
-                    Widget page;
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
+                children: data.map((bab) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: LexiCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 16,
+                      ),
+                      onTap: () {
+                        Widget page;
 
-                    if (mode == 'materi') {
-                      page = MateriPage(bab: bab);
-                    } else if (mode == 'flashcard') {
-                      page = FlashcardPage(bab: bab);
-                    } else {
-                      page = LatihanPage(bab: bab);
-                    }
+                        if (mode == 'materi') {
+                          page = MateriPage(bab: bab);
+                        } else if (mode == 'flashcard') {
+                          page = FlashcardPage(bab: bab);
+                        } else {
+                          page = LatihanPage(bab: bab);
+                        }
 
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => page),
-                    );
-                  },
-                ),
-              );
-            }),
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => page),
+                        );
+                      },
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: LexiColors.softBlue,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '${bab['urutan']}',
+                              style: const TextStyle(
+                                color: LexiColors.primary,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${bab['judul']}',
+                                  style: const TextStyle(
+                                    color: LexiColors.darkText,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${bab['deskripsi']}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: LexiColors.secondaryText,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: LexiColors.secondaryText,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
           ],
         );
       },
@@ -2417,37 +2912,48 @@ class _MateriContentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 15),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${materi['judul']}',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+    return LexiCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${materi['judul']}',
+            style: const TextStyle(
+              color: LexiColors.darkText,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
             ),
-            const SizedBox(height: 12),
-            Text('${materi['isi']}', style: const TextStyle(fontSize: 16)),
-            const SizedBox(height: 15),
-            const Text(
-              'Contoh Kode:',
-              style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${materi['isi']}',
+            style: const TextStyle(
+              color: LexiColors.darkText,
+              fontSize: 16,
+              height: 1.55,
             ),
-            const SizedBox(height: 8),
-            CodeBox(text: '${materi['contoh']}'),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton.icon(
-                onPressed: onMarkComplete,
-                icon: Icon(isCompleted ? Icons.check_circle : Icons.check),
-                label: Text(isCompleted ? 'Selesai' : 'Tandai selesai'),
-              ),
+          ),
+          const SizedBox(height: 15),
+          const Text(
+            'Contoh Kode:',
+            style: TextStyle(
+              color: LexiColors.darkText,
+              fontWeight: FontWeight.w800,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          CodeBox(text: '${materi['contoh']}'),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: onMarkComplete,
+              icon: Icon(isCompleted ? Icons.check_circle : Icons.check),
+              label: Text(isCompleted ? 'Selesai' : 'Tandai selesai'),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2464,24 +2970,48 @@ class CodeBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.fromLTRB(15, 10, 8, 15),
       decoration: BoxDecoration(
-        color: colorScheme.inverseSurface,
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFF1F3551),
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Text(
-          text,
-          style: TextStyle(
-            color: colorScheme.onInverseSurface,
-            fontFamily: 'monospace',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: IconButton(
+              tooltip: 'Salin kode',
+              visualDensity: VisualDensity.compact,
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: text));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Kode berhasil disalin')),
+                  );
+                }
+              },
+              icon: const Icon(
+                Icons.copy_rounded,
+                color: Color(0xFFBFD9F7),
+                size: 18,
+              ),
+            ),
           ),
-        ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: Color(0xFFF3F7FC),
+                fontFamily: 'monospace',
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2605,8 +3135,6 @@ class _FlashcardPageState extends State<FlashcardPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     if (loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -2633,9 +3161,20 @@ class _FlashcardPageState extends State<FlashcardPage> {
     final card = cards[index];
 
     return Scaffold(
-      appBar: AppBar(title: Text('Flashcard ${index + 1}/${cards.length}')),
+      appBar: AppBar(
+        title: Text('Flashcard ${index + 1}/${cards.length}'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(6),
+          child: LinearProgressIndicator(
+            value: (index + 1) / cards.length,
+            minHeight: 4,
+            backgroundColor: LexiColors.iceBlue,
+            valueColor: const AlwaysStoppedAnimation(LexiColors.primary),
+          ),
+        ),
+      ),
       body: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         child: Column(
           children: [
             Expanded(
@@ -2646,18 +3185,39 @@ class _FlashcardPageState extends State<FlashcardPage> {
                   });
                 },
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
+                  duration: const Duration(milliseconds: 280),
+                  switchInCurve: Curves.easeOutCubic,
+                  transitionBuilder: (child, animation) {
+                    final turn = Tween(
+                      begin: 0.94,
+                      end: 1.0,
+                    ).animate(animation);
+                    return ScaleTransition(scale: turn, child: child);
+                  },
                   child: Container(
                     key: ValueKey('$index-$dibalik'),
                     width: double.infinity,
                     padding: const EdgeInsets.all(25),
                     decoration: BoxDecoration(
-                      color: dibalik
-                          ? colorScheme.secondaryContainer
-                          : colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(25),
+                      gradient: dibalik
+                          ? const LinearGradient(
+                              colors: [LexiColors.iceBlue, Color(0xFFE8F3FF)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            )
+                          : const LinearGradient(
+                              colors: [Colors.white, LexiColors.iceBlue],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: const Color(0xFFD9E8F7)),
                       boxShadow: const [
-                        BoxShadow(blurRadius: 12, color: Color(0x22000000)),
+                        BoxShadow(
+                          color: Color(0x1A347FE0),
+                          blurRadius: 24,
+                          offset: Offset(0, 10),
+                        ),
                       ],
                     ),
                     child: Center(
@@ -2668,7 +3228,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
                             Icon(
                               dibalik ? Icons.lightbulb : Icons.help_outline,
                               size: 55,
-                              color: colorScheme.primary,
+                              color: LexiColors.primary,
                             ),
                             const SizedBox(height: 20),
                             Text(
@@ -2690,9 +3250,7 @@ class _FlashcardPageState extends State<FlashcardPage> {
                               dibalik
                                   ? 'Ketuk untuk kembali'
                                   : 'Ketuk kartu untuk FLIP',
-                              style: TextStyle(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
+                              style: TextStyle(color: LexiColors.secondaryText),
                             ),
                           ],
                         ),
@@ -2707,7 +3265,16 @@ class _FlashcardPageState extends State<FlashcardPage> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFF1F1),
+                        foregroundColor: LexiColors.error,
+                        minimumSize: const Size(0, 52),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
                       onPressed: () => simpanStatus('Belum Paham'),
                       icon: const Icon(Icons.close),
                       label: const Text('Belum Paham'),
@@ -2715,7 +3282,16 @@ class _FlashcardPageState extends State<FlashcardPage> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: FilledButton.icon(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: LexiColors.success,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 52),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
                       onPressed: () => simpanStatus('Paham'),
                       icon: const Icon(Icons.check),
                       label: const Text('Paham'),
@@ -2971,8 +3547,6 @@ class _LatihanPageState extends State<LatihanPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
     if (loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -2999,31 +3573,89 @@ class _LatihanPageState extends State<LatihanPage> {
     final soal = latihan[index];
 
     return Scaffold(
-      appBar: AppBar(title: Text('Latihan ${index + 1}/${latihan.length}')),
+      appBar: AppBar(
+        title: Text('Latihan ${index + 1}/${latihan.length}'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(6),
+          child: LinearProgressIndicator(
+            value: (index + 1) / latihan.length,
+            minHeight: 4,
+            backgroundColor: LexiColors.iceBlue,
+            valueColor: const AlwaysStoppedAnimation(LexiColors.primary),
+          ),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(18),
         children: [
-          Text(
-            '${soal['instruksi']}',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          LexiCard(
+            color: LexiColors.iceBlue,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.assignment_outlined, color: LexiColors.primary),
+                    SizedBox(width: 8),
+                    Text(
+                      'Soal Latihan',
+                      style: TextStyle(
+                        color: LexiColors.darkText,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${soal['instruksi']}',
+                  style: const TextStyle(
+                    color: LexiColors.darkText,
+                    fontSize: 17,
+                    height: 1.45,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 15),
           const Text(
-            'Contoh Kode:',
-            style: TextStyle(fontWeight: FontWeight.bold),
+            'Contoh Kode',
+            style: TextStyle(
+              color: LexiColors.darkText,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 8),
           CodeBox(text: '${soal['contoh']}'),
           const SizedBox(height: 15),
-          TextField(
-            controller: codeController,
-            maxLines: 8,
-            inputFormatters: [CodeAutoIndentFormatter()],
-            style: const TextStyle(fontFamily: 'monospace'),
-            decoration: const InputDecoration(
-              labelText: 'Code Editor',
-              alignLabelWithHint: true,
-              border: OutlineInputBorder(),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1F3551),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFF304969)),
+            ),
+            child: TextField(
+              controller: codeController,
+              maxLines: 9,
+              inputFormatters: [CodeAutoIndentFormatter()],
+              cursorColor: LexiColors.secondary,
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                color: Color(0xFFF3F7FC),
+                height: 1.45,
+              ),
+              decoration: const InputDecoration(
+                filled: false,
+                labelText: 'Code Editor',
+                labelStyle: TextStyle(color: Color(0xFFBFD9F7)),
+                alignLabelWithHint: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
             ),
           ),
           const SizedBox(height: 15),
@@ -3049,26 +3681,62 @@ class _LatihanPageState extends State<LatihanPage> {
             ],
           ),
           const SizedBox(height: 18),
-          const Text('Output', style: TextStyle(fontWeight: FontWeight.bold)),
+          const Text(
+            'Hasil Pemeriksaan',
+            style: TextStyle(
+              color: LexiColors.darkText,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 8),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: hasil.isEmpty
-                  ? colorScheme.surfaceContainerLow
+                  ? LexiColors.iceBlue
                   : hasil.startsWith('BENAR\n')
-                  ? colorScheme.secondaryContainer
-                  : colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              hasil.isEmpty ? 'Hasil pemeriksaan akan tampil di sini.' : hasil,
-              style: TextStyle(
-                fontWeight: FontWeight.w500,
-                color: hasil.startsWith('BELUM BENAR')
-                    ? colorScheme.onErrorContainer
-                    : colorScheme.onSurface,
+                  ? const Color(0xFFEAF8F2)
+                  : const Color(0xFFFFF0F0),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: hasil.isEmpty
+                    ? const Color(0xFFDDE9F5)
+                    : hasil.startsWith('BENAR\n')
+                    ? const Color(0xFFCBEBDD)
+                    : const Color(0xFFF2CCCC),
               ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  hasil.isEmpty
+                      ? Icons.play_circle_outline
+                      : hasil.startsWith('BENAR\n')
+                      ? Icons.check_circle_outline
+                      : Icons.error_outline,
+                  color: hasil.isEmpty
+                      ? LexiColors.primary
+                      : hasil.startsWith('BENAR\n')
+                      ? LexiColors.success
+                      : LexiColors.error,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    hasil.isEmpty
+                        ? 'Hasil pemeriksaan akan tampil di sini.'
+                        : hasil,
+                    style: TextStyle(
+                      height: 1.45,
+                      fontWeight: FontWeight.w600,
+                      color: hasil.startsWith('BELUM BENAR')
+                          ? const Color(0xFFA84747)
+                          : LexiColors.darkText,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           if (index < latihan.length - 1) ...[
@@ -3199,56 +3867,76 @@ class _ProfilePageState extends State<ProfilePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
       body: ListView(
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
         children: [
-          const Text(
-            'Profil Pengguna',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          LexiPageHeader(
+            title: 'Profil Pengguna',
+            subtitle: 'Kelola informasi akunmu',
+            trailing: const CircleAvatar(
+              radius: 26,
+              backgroundColor: Colors.white,
+              child: Icon(Icons.person_outline, color: LexiColors.primary),
+            ),
           ),
-          const SizedBox(height: 24),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Nama tampilan',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+          const SizedBox(height: 18),
+          LexiCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Nama tampilan',
+                  style: TextStyle(
+                    color: LexiColors.darkText,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(height: 12),
-                  if (modeEdit)
-                    TextField(
-                      controller: namaController,
-                      decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
-                        hintText: 'Masukkan nama tampilan',
-                      ),
-                    )
-                  else
-                    Text(
-                      namaSaatIni?.isNotEmpty == true
-                          ? namaSaatIni!
-                          : 'Belum ada nama',
-                      style: const TextStyle(fontSize: 20),
+                ),
+                const SizedBox(height: 12),
+                if (modeEdit)
+                  TextField(
+                    controller: namaController,
+                    decoration: const InputDecoration(
+                      hintText: 'Masukkan nama tampilan',
                     ),
-                  const SizedBox(height: 22),
-                  const Text(
-                    'Username',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(username ?? '-', style: const TextStyle(fontSize: 16)),
-                  const SizedBox(height: 8),
+                  )
+                else
                   Text(
-                    'Password tidak ditampilkan untuk keamanan.',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontStyle: FontStyle.italic,
+                    namaSaatIni?.isNotEmpty == true
+                        ? namaSaatIni!
+                        : 'Belum ada nama',
+                    style: const TextStyle(
+                      color: LexiColors.darkText,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ],
-              ),
+                const SizedBox(height: 22),
+                const Divider(color: Color(0xFFE8EFF6)),
+                const SizedBox(height: 14),
+                const Text(
+                  'Username',
+                  style: TextStyle(
+                    color: LexiColors.secondaryText,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  username ?? '-',
+                  style: const TextStyle(
+                    color: LexiColors.darkText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Password tidak ditampilkan untuk keamanan.',
+                  style: TextStyle(
+                    color: LexiColors.secondaryText,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 20),
